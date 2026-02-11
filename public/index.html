@@ -1,0 +1,402 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3CX Smokeball Integration</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e0f7ff 0%, #f0f5ff 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: linear-gradient(to bottom, #ffffff 0%, #f5f9ff 100%);
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(135, 206, 250, 0.15);
+            max-width: 600px;
+            width: 100%;
+            border: 1px solid #e0f4ff;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #b3deff;
+            padding-bottom: 20px;
+        }
+
+        h1 {
+            color: #2c5aa0;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #6b9fc4;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .integration-info {
+            background: #f0f8ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border-left: 4px solid #87ceeb;
+        }
+
+        .app-badges {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        .badge {
+            background: #e0f4ff;
+            color: #2c5aa0;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid #b3deff;
+        }
+
+        .sync-button {
+            background: linear-gradient(135deg, #87ceeb 0%, #6bb6d6 100%);
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(135, 206, 235, 0.3);
+        }
+
+        .sync-button:hover {
+            background: linear-gradient(135deg, #6bb6d6 0%, #5a9ba8 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(135, 206, 235, 0.4);
+        }
+
+        .sync-button:active {
+            transform: translateY(0);
+        }
+
+        .sync-button.loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .caller-info {
+            background: #f5f9ff;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 25px;
+            display: none;
+            border: 1px solid #e0f4ff;
+        }
+
+        .caller-info.active {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .info-header {
+            color: #2c5aa0;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-header::before {
+            content: "📞";
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #e0f4ff;
+            color: #555;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #2c5aa0;
+        }
+
+        .info-value {
+            color: #666;
+            text-align: right;
+            max-width: 50%;
+            word-wrap: break-word;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 12px 15px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        .status.success {
+            background: #d4f4dd;
+            color: #06653d;
+            border: 1px solid #a8e6b8;
+        }
+
+        .status.loading {
+            background: #fff4e6;
+            color: #b68200;
+            border: 1px solid #ffe8a8;
+        }
+
+        .status.error {
+            background: #ffe0e0;
+            color: #8b0000;
+            border: 1px solid #ffb3b3;
+        }
+
+        .integration-note {
+            font-size: 12px;
+            color: #6b9fc4;
+            text-align: center;
+            margin-top: 15px;
+            padding: 10px;
+            background: #f0f8ff;
+            border-radius: 6px;
+            border-left: 3px solid #87ceeb;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid #d4d4d4;
+            border-top: 3px solid #87ceeb;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .timestamp {
+            font-size: 12px;
+            color: #999;
+            margin-top: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>3CX Smokeball Integration</h1>
+            <p class="subtitle">Intelligent Caller Information Sync</p>
+        </header>
+
+        <div class="integration-info">
+            <div class="app-badges">
+                <span class="badge">3CX Integration</span>
+                <span class="badge">Smokeball Sync</span>
+            </div>
+            <p style="color: #6b9fc4; font-size: 13px; text-align: center;">
+                Click the button below to fetch and sync caller information from 3CX with Smokeball database
+            </p>
+        </div>
+
+        <button class="sync-button" id="syncButton">🔄 Sync Caller Information</button>
+
+        <div class="caller-info" id="callerInfo">
+            <div class="info-header">Active Caller Details</div>
+            
+            <div class="info-row">
+                <span class="info-label">Caller Name:</span>
+                <span class="info-value" id="callerName">-</span>
+            </div>
+            
+            <div class="info-row">
+                <span class="info-label">Phone Number:</span>
+                <span class="info-value" id="phoneNumber">-</span>
+            </div>
+            
+            <div class="info-row">
+                <span class="info-label">Email:</span>
+                <span class="info-value" id="email">-</span>
+            </div>
+            
+            <div class="info-row">
+                <span class="info-label">Company:</span>
+                <span class="info-value" id="company">-</span>
+            </div>
+            
+            <div class="info-row">
+                <span class="info-label">Matter/Case:</span>
+                <span class="info-value" id="matter">-</span>
+            </div>
+            
+            <div class="info-row">
+                <span class="info-label">Last Contact:</span>
+                <span class="info-value" id="lastContact">-</span>
+            </div>
+
+            <div class="timestamp" id="timestamp"></div>
+        </div>
+
+        <div class="status" id="status" style="display: none;"></div>
+
+        <div class="integration-note">
+            ℹ️ This system monitors 3CX for incoming calls and automatically retrieves corresponding Smokeball client records. Data syncs in real-time when you refresh.
+        </div>
+    </div>
+
+    <script>
+        // Mock data - replace with actual API calls to 3CX and Smokeball
+        const mockClients = [
+            {
+                name: "John Smith",
+                phone: "+1 (555) 123-4567",
+                email: "john.smith@email.com",
+                company: "Smith & Associates",
+                matter: "Contract Dispute - Case #2024-001",
+                lastContact: "2024-02-10 02:30 PM"
+            },
+            {
+                name: "Sarah Johnson",
+                phone: "+1 (555) 987-6543",
+                email: "sarah.j@email.com",
+                company: "TechCorp Inc",
+                matter: "Employment Law - Case #2024-002",
+                lastContact: "2024-02-09 10:15 AM"
+            },
+            {
+                name: "Michael Chen",
+                phone: "+1 (555) 456-7890",
+                email: "m.chen@email.com",
+                company: "Chen Enterprises",
+                matter: "Real Estate Transaction - Case #2024-003",
+                lastContact: "2024-02-08 03:45 PM"
+            },
+            {
+                name: "Emma Wilson",
+                phone: "+1 (555) 234-5678",
+                email: "emma.w@email.com",
+                company: "Wilson Legal Consultants",
+                matter: "Intellectual Property - Case #2024-004",
+                lastContact: "2024-02-07 11:20 AM"
+            },
+            {
+                name: "David Martinez",
+                phone: "+1 (555) 345-6789",
+                email: "d.martinez@email.com",
+                company: "Martinez & Co",
+                matter: "Family Law - Case #2024-005",
+                lastContact: "2024-02-06 01:30 PM"
+            }
+
+            
+        ];
+        
+        
+
+
+        let currentClientIndex = 0;
+
+        const syncButton = document.getElementById('syncButton');
+        const callerInfo = document.getElementById('callerInfo');
+        const statusDiv = document.getElementById('status');
+
+       syncButton.addEventListener('click', async function () {
+
+    syncButton.classList.add('loading');
+    syncButton.innerHTML = '<span class="spinner"></span>Syncing...';
+
+    statusDiv.style.display = 'block';
+    statusDiv.className = 'status loading';
+    statusDiv.textContent = 'Fetching real data from server...';
+
+    try {
+        const response = await fetch('/api/sync');
+        const client = await response.json();
+
+        document.getElementById('callerName').textContent = client.name || '-';
+        document.getElementById('phoneNumber').textContent = client.phone || '-';
+        document.getElementById('email').textContent = client.email || '-';
+        document.getElementById('company').textContent = client.company || '-';
+        document.getElementById('matter').textContent = client.matter || '-';
+        document.getElementById('lastContact').textContent = client.lastContact || '-';
+
+        document.getElementById('timestamp').textContent =
+            `Last Synced: ${new Date().toLocaleString()}`;
+
+        callerInfo.classList.add('active');
+
+        statusDiv.className = 'status success';
+        statusDiv.textContent = `✓ Sync successful`;
+
+    } catch (error) {
+        statusDiv.className = 'status error';
+        statusDiv.textContent = '❌ Sync failed';
+    }
+
+    syncButton.classList.remove('loading');
+    syncButton.innerHTML = '🔄 Sync Caller Information';
+
+            // Rotate to next client for demo purposes
+            currentClientIndex = (currentClientIndex + 1) % mockClients.length;
+
+            // Hide status after 4 seconds
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 4000);
+        });
+
+        // Optional: Auto-fetch on page load
+        window.addEventListener('load', function() {
+            // Uncomment below to auto-sync on load
+            // syncButton.click();
+        });
+    </script>
+</body>
+</html>
